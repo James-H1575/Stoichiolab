@@ -214,7 +214,7 @@ def index(state: State) -> Page:
         "StoichioLab",
         "\n",
 
-        "Enter a balanced reaction in the following format (note the location of spaces): X Reactant1 + X Reactant2 -> X Product1",
+        "Enter a balanced reaction in the following format (note the location of spaces):    X Reactant1 + X Reactant2 -> X Product1",
         TextBox(
             "equation",
             state.equation
