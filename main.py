@@ -60,6 +60,7 @@ class State:
     reaction_type: str
 
     error: str
+    info_return: str  # route name the Return button on compound_info goes to
 
 
 # ==========================
@@ -333,7 +334,7 @@ def equation_review(state: State) -> Page:
     contents.append(
         Button(
             "Compound Info",
-            "compound_info"
+            "info_from_review"
         )
     )
 
@@ -387,6 +388,8 @@ def masses(state: State) -> Page:
         ),
 
         "\n",
+
+        state.error,
 
         Button(
             "Calculate",
@@ -496,6 +499,8 @@ def calculate(
             "Endothermic"
         )
 
+    state.error = ""
+
     return results(state)
 
 
@@ -548,7 +553,7 @@ def results(state: State) -> Page:
 
         Button(
             "Species Information",
-            "compound_info"
+            "info_from_results"
         ),
 
         Button(
@@ -556,6 +561,40 @@ def results(state: State) -> Page:
             "reset"
         )
     ])
+
+
+@route
+def info_from_review(state: State) -> Page:
+    """
+    Opens the species information page from the equation
+    review page and remembers to return there.
+
+    Args:
+        state: Current application state.
+
+    Returns:
+        The species information page.
+    """
+    state.info_return = "equation_review"
+
+    return compound_info(state)
+
+
+@route
+def info_from_results(state: State) -> Page:
+    """
+    Opens the species information page from the results
+    page and remembers to return there.
+
+    Args:
+        state: Current application state.
+
+    Returns:
+        The species information page.
+    """
+    state.info_return = "results"
+
+    return compound_info(state)
 
 
 @route
@@ -603,7 +642,7 @@ def compound_info(state: State) -> Page:
     contents.append(
         Button(
             "Return",
-            "equation_review"
+            state.info_return
         )
     )
 
@@ -647,6 +686,8 @@ def reset(state: State) -> Page:
 
     state.error = ""
 
+    state.info_return = "equation_review"
+
     return index(state)
 
 
@@ -666,6 +707,7 @@ start_server(
         percent_yield=0,
         delta_h=0,
         reaction_type="",
-        error=""
+        error="",
+        info_return="equation_review"
     )
 )
