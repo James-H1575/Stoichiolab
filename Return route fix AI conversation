@@ -1,0 +1,100 @@
+I have this code for a website, and it works very well except for one thing, after the mass entry page is filled out and i click continue, it brings me to the results page. this is intended. However, if i click the button on the results page called species information, it directs me to the species information page, but when i click return it brings me all the way back to the equation review page, and i have to click continue and then re-enter the data on the mass entry page. I think this issue could be caused by the application of the species information page. It is used in that instance as well as when you click compound info on the equation review page, and I think that by clicking return, it brings me back to the equation review tab whether i clicked the button on the equation review tab, or if i clicked it on the results page. I need the return button to also be able to return me to the results page if i click on it on the results page.
+
+You diagnosed it correctly. The Return button is hardcoded to "equation_review", so it goes there no matter which page you came from. The fix is to have the state remember where you came from, then send Return back to that page.
+
+There are four small changes:
+
+1. Add a field to State
+
+python
+@dataclass
+class State:
+    equation: str
+    reactants: list[Species]
+    products: list[Species]
+
+    actual_yield: float
+    target_product: str
+
+    limiting_reactant: str
+    theoretical_yield: float
+    percent_yield: float
+
+    delta_h: float
+    reaction_type: str
+
+    error: str
+    info_return: str   # NEW: route name that the Return button on compound_info goes to
+
+2. Add two small routes that record where the user came from
+
+Put these just above your compound_info route:
+
+python
+@route
+def info_from_review(state: State) -> Page:
+    """
+    Opens the species information page from the equation review page.
+    """
+    state.info_return = "equation_review"
+    return compound_info(state)
+
+
+@route
+def info_from_results(state: State) -> Page:
+    """
+    Opens the species information page from the results page.
+    """
+    state.info_return = "results"
+    return compound_info(state)
+
+3. Point the buttons at the new routes
+
+In equation_review:
+
+python
+    contents.append(
+        Button(
+            "Compound Info",
+            "info_from_review"
+        )
+    )
+
+In results:
+
+python
+        Button(
+            "Species Information",
+            "info_from_results"
+        ),
+
+4. Make Return use the stored route
+
+At the end of compound_info:
+
+python
+    contents.append(
+        Button(
+            "Return",
+            state.info_return
+        )
+    )
+
+5. Initialize and reset the new field
+
+In reset, add:
+
+python
+    state.info_return = "equation_review"
+
+And in start_server(State(...)), add:
+
+python
+        error="",
+        info_return="equation_review"
+
+Since State is a dataclass with no defaults, the constructor will raise an error if you forget this last one.
+
+Your results and masses stay stored in state, so going back to results shows everything exactly as you left it, with no re-entering needed.
+
+Separately, your masses page never displays state.error. If someone enters the wrong number of values or a negative mass, they get sent back to the page with no message. Adding state.error, to the contents list of masses, the way you did on index, would fix that.
